@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIS — Admin Dashboard</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root { --sidebar-width: 250px; }
+    body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+    .sidebar {
+      width: var(--sidebar-width);
+      height: 100vh;
+      position: fixed;
+      top: 0; left: 0;
+      background: linear-gradient(180deg, #1a1f36 0%, #0d6efd 100%);
+      padding-top: 20px;
+      z-index: 100;
+      overflow-y: auto;
+    }
+    .sidebar .brand {
+      color: white;
+      text-align: center;
+      padding: 15px 20px 25px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+    }
+    .sidebar .brand h5 { font-weight: 800; margin: 8px 0 2px; }
+    .sidebar .brand small { opacity: 0.7; font-size: 0.75rem; }
+    .sidebar .nav-link {
+      color: rgba(255,255,255,0.75);
+      padding: 12px 20px;
+      border-radius: 8px;
+      margin: 2px 10px;
+      transition: all 0.2s;
+      font-size: 0.9rem;
+    }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active {
+      background: rgba(255,255,255,0.15);
+      color: white;
+    }
+    .sidebar .nav-link i { width: 22px; }
+    .main-content {
+      margin-left: var(--sidebar-width);
+      padding: 0;
+      min-height: 100vh;
+    }
+    .topbar {
+      background: white;
+      padding: 15px 30px;
+      border-bottom: 1px solid #e0e7ef;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar h4 { margin: 0; font-weight: 700; color: #1a1f36; }
+    .content-area { padding: 25px 30px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .stat-card {
+      background: white;
+      border-radius: 12px;
+      padding: 22px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border-left: 4px solid;
+    }
+    .stat-card .value { font-size: 2rem; font-weight: 800; }
+    .stat-card .label { color: #6c757d; font-size: 0.85rem; }
+    .stat-card.blue { border-color: #0d6efd; }
+    .stat-card.green { border-color: #198754; }
+    .stat-card.orange { border-color: #fd7e14; }
+    .stat-card.red { border-color: #dc3545; }
+    .stat-card.teal { border-color: #0dcaf0; }
+    .chart-card {
+      background: white;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .badge-sam { background: #dc3545; color: white; }
+    .badge-mam { background: #fd7e14; color: white; }
+    .badge-normal { background: #198754; color: white; }
+    .badge-open { background: #dc3545; }
+    .badge-resolved { background: #198754; }
+    .badge-high { background: #dc3545; }
+    .badge-medium { background: #fd7e14; }
+    .badge-low { background: #0d6efd; }
+    table thead th { background: #f8f9fa; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .btn-sm { font-size: 0.78rem; }
+    #alert-badge { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="brand">
+    <div style="font-size:2rem;">🌍</div>
+    <h5>HIS</h5>
+    <small>Humanitarian Intelligence</small>
+  </div>
+  <nav class="nav flex-column mt-2">
+    <a class="nav-link active" onclick="showSection('dashboard')" href="#">
+      <i class="bi bi-speedometer2"></i> Dashboard
+    </a>
+    <a class="nav-link" onclick="showSection('beneficiaries')" href="#">
+      <i class="bi bi-people"></i> Beneficiaries
+    </a>
+    <a class="nav-link" onclick="showSection('distributions')" href="#">
+      <i class="bi bi-box-seam"></i> Distributions
+    </a>
+    <a class="nav-link" onclick="showSection('health')" href="#">
+      <i class="bi bi-heart-pulse"></i> Health Visits
+    </a>
+    <a class="nav-link" onclick="showSection('alerts')" href="#">
+      <i class="bi bi-shield-exclamation"></i> Fraud Alerts
+      <span id="alert-badge" class="badge bg-danger ms-1"></span>
+    </a>
+    <a class="nav-link" onclick="showSection('announcements')" href="#">
+      <i class="bi bi-megaphone"></i> Announcements
+    </a>
+    <a class="nav-link" onclick="showSection('tasks')" href="#">
+      <i class="bi bi-list-check"></i> Tasks
+    </a>
+    <a class="nav-link" onclick="showSection('incidents')" href="#">
+      <i class="bi bi-exclamation-octagon"></i> Incidents
+    </a>
+    <a class="nav-link" onclick="showSection('workers')" href="#">
+      <i class="bi bi-person-badge"></i> Worker Performance
+    </a>
+    <a class="nav-link" onclick="showSection('audit')" href="#">
+      <i class="bi bi-clock-history"></i> Audit Log
+    </a>
+    <a class="nav-link" onclick="showSection('reports')" href="#">
+      <i class="bi bi-file-earmark-bar-graph"></i> Reports
+    </a>
+    <a class="nav-link" onclick="showSection('users')" href="#" id="users-link">
+      <i class="bi bi-person-gear"></i> Users
+    </a>
+    <hr style="border-color:rgba(255,255,255,0.2); margin: 10px 15px;">
+    <a class="nav-link text-danger" onclick="logout()" href="#">
+      <i class="bi bi-box-arrow-left"></i> Logout
+    </a>
+  </nav>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="topbar">
+    <h4 id="page-title">Dashboard</h4>
+    <div class="d-flex align-items-center gap-3">
+      <span class="badge bg-success" id="online-status">● Online</span>
+      <span class="text-muted small" id="user-name"></span>
+    </div>
+  </div>
+
+  <div class="content-area">
+
+    <!-- DASHBOARD SECTION -->
+    <div id="section-dashboard" class="section active">
+      <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6">
+          <div class="stat-card blue">
+            <div class="value text-primary" id="stat-beneficiaries">—</div>
+            <div class="label"><i class="bi bi-people"></i> Total Beneficiaries</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card green">
+            <div class="value text-success" id="stat-distributions">—</div>
+            <div class="label"><i class="bi bi-box-seam"></i> Distributions</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card teal">
+            <div class="value text-info" id="stat-visits">—</div>
+            <div class="label"><i class="bi bi-heart-pulse"></i> Health Visits</div>
+          </div>
+        </div>
+        <div class="col-md-3 col-6">
+          <div class="stat-card red">
+            <div class="value text-danger" id="stat-alerts">—</div>
+            <div class="label"><i class="bi bi-shield-exclamation"></i> Open Alerts</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <div class="chart-card">
+            <h6 class="fw-bold mb-3">Beneficiaries by Program</h6>
+            <canvas id="programChart" height="200"></canvas>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="chart-card">
+            <h6 class="fw-bold mb-3">Nutrition Status</h6>
+            <canvas id="nutritionChart" height="200"></canvas>
+          </div>
+        </div>
+        <div class="col-md-12">
+          <div class="chart-card">
+            <h6 class="fw-bold mb-3">Distributions by Cycle</h6>
+            <canvas id="cycleChart" height="100"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BENEFICIARIES SECTION -->
+    <div id="section-beneficiaries" class="section">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex gap-2">
+          <input type="text" id="ben-search" class="form-control" placeholder="Search name or ID..." style="width:220px" oninput="loadBeneficiaries()">
+          <select id="ben-program" class="form-select" style="width:160px" onchange="loadBeneficiaries()">
+            <option value="">All Programs</option>
+            <option value="nutrition">Nutrition</option>
+            <option value="cash_aid">Cash Aid</option>
+            <option value="food_support">Food Support</option>
+          </select>
+          <select id="ben-status" class="form-select" style="width:130px" onchange="loadBeneficiaries()">
+            <option value="">All Status</option>
+            <option value="pending">Pending Approval</option>
+            <option value="active">Active</option>
+            <option value="suspended">Suspended</option>
+            <option value="rejected">Rejected</option>
+            <option value="exited">Exited</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openAddBeneficiary()">
+          <i class="bi bi-plus"></i> Add Beneficiary
+        </button>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Gender</th><th>State/LGA</th>
+              <th>Program</th><th>Status</th><th>Registered</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="ben-table-body">
+            <tr><td colspan="8" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+        <div class="d-flex justify-content-between align-items-center mt-3 px-1">
+          <small class="text-muted" id="ben-total"></small>
+          <div id="ben-pagination" class="d-flex gap-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISTRIBUTIONS SECTION -->
+    <div id="section-distributions" class="section">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex gap-2">
+          <select id="dist-cycle" class="form-select" style="width:160px" onchange="loadDistributions()">
+            <option value="">All Cycles</option>
+          </select>
+          <select id="dist-type" class="form-select" style="width:160px" onchange="loadDistributions()">
+            <option value="">All Aid Types</option>
+            <option value="cash">Cash</option>
+            <option value="food">Food</option>
+            <option value="nutrition_supplement">Nutrition Supplement</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Dist. ID</th><th>Beneficiary ID</th><th>Aid Type</th>
+              <th>Amount/Qty</th><th>Cycle</th><th>Location</th><th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="dist-table-body">
+            <tr><td colspan="7" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+        <div class="d-flex justify-content-between align-items-center mt-3 px-1">
+          <small class="text-muted" id="dist-total"></small>
+        </div>
+      </div>
+    </div>
+
+    <!-- HEALTH SECTION -->
+    <div id="section-health" class="section">
+      <div class="d-flex gap-2 mb-3">
+        <select id="health-status" class="form-select" style="width:180px" onchange="loadHealthVisits()">
+          <option value="">All Status</option>
+          <option value="SAM">SAM (Severe)</option>
+          <option value="MAM">MAM (Moderate)</option>
+          <option value="Normal">Normal</option>
+        </select>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Visit ID</th><th>Beneficiary ID</th><th>MUAC (cm)</th>
+              <th>Weight (kg)</th><th>Nutrition</th><th>Referral</th><th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="health-table-body">
+            <tr><td colspan="7" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+        <small class="text-muted mt-2 d-block" id="health-total"></small>
+      </div>
+    </div>
+
+    <!-- FRAUD ALERTS SECTION -->
+    <div id="section-alerts" class="section">
+      <div class="d-flex gap-2 mb-3">
+        <select id="alert-status-filter" class="form-select" style="width:160px" onchange="loadAlerts()">
+          <option value="open">Open</option>
+          <option value="">All</option>
+          <option value="resolved">Resolved</option>
+          <option value="dismissed">Dismissed</option>
+        </select>
+        <select id="alert-severity-filter" class="form-select" style="width:160px" onchange="loadAlerts()">
+          <option value="">All Severity</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>ID</th><th>Type</th><th>Severity</th><th>Description</th>
+              <th>Status</th><th>Date</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="alerts-table-body">
+            <tr><td colspan="7" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="section-workers" class="section">
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Worker</th><th>Role</th><th>Beneficiaries</th>
+              <th>Distributions</th><th>Flags</th><th>Flag Rate</th>
+            </tr>
+          </thead>
+          <tbody id="workers-table-body">
+            <tr><td colspan="6" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="section-audit" class="section">
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr><th>Time</th><th>User</th><th>Action</th><th>Details</th><th>Change</th><th>Device</th></tr>
+          </thead>
+          <tbody id="audit-table-body">
+            <tr><td colspan="4" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="section-incidents" class="section">
+      <div class="d-flex gap-2 mb-3">
+        <select id="incident-status-filter" class="form-select" style="width:160px" onchange="loadIncidents()">
+          <option value="open">Open</option>
+          <option value="">All</option>
+          <option value="resolved">Resolved</option>
+          <option value="dismissed">Dismissed</option>
+        </select>
+        <select id="incident-priority-filter" class="form-select" style="width:160px" onchange="loadIncidents()">
+          <option value="">All Priority</option>
+          <option value="critical">Critical</option>
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>ID</th><th>Category</th><th>Priority</th><th>Description</th>
+              <th>Status</th><th>Date</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="incidents-table-body">
+            <tr><td colspan="7" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="section-tasks" class="section">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <select id="task-status-filter" class="form-select" style="width:160px" onchange="loadTasks()">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openAssignTask()">
+          <i class="bi bi-plus"></i> Assign Task
+        </button>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr><th>Title</th><th>Assigned To</th><th>Priority</th><th>Due</th><th>Status</th></tr>
+          </thead>
+          <tbody id="tasks-table-body">
+            <tr><td colspan="5" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="section-announcements" class="section">
+      <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-primary btn-sm" onclick="openSendAnnouncement()" id="send-announce-btn">
+          <i class="bi bi-plus"></i> Send Announcement
+        </button>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr><th>Title</th><th>Message</th><th>Target</th><th>Priority</th><th>Sent</th><th>Action</th></tr>
+          </thead>
+          <tbody id="announcements-table-body">
+            <tr><td colspan="6" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- REPORTS SECTION -->
+    <div id="section-reports" class="section">
+      <div class="row g-3">
+        <div class="col-md-4">
+          <div class="chart-card text-center p-4">
+            <i class="bi bi-people-fill text-primary" style="font-size:2.5rem;"></i>
+            <h6 class="mt-3 fw-bold">Beneficiary Report</h6>
+            <p class="text-muted small">Export all beneficiary records to Excel</p>
+            <a href="http://localhost:5000/api/reports/export/beneficiaries" class="btn btn-primary w-100" target="_blank">
+              <i class="bi bi-download"></i> Export Excel
+            </a>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="chart-card text-center p-4">
+            <i class="bi bi-box-seam-fill text-success" style="font-size:2.5rem;"></i>
+            <h6 class="mt-3 fw-bold">Distribution Report</h6>
+            <p class="text-muted small">Export all distribution records to Excel</p>
+              <button class="btn btn-primary w-100" onclick="exportData('beneficiaries')">
+  <i class="bi bi-download"></i> Export CSV
+</button>
+              <i class="bi bi-download"></i> Export Excel
+            </a>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="chart-card text-center p-4">
+            <i class="bi bi-shield-fill-exclamation text-danger" style="font-size:2.5rem;"></i>
+            <h6 class="mt-3 fw-bold">System Summary</h6>
+            <p class="text-muted small">View live summary statistics</p>
+            <button class="btn btn-danger w-100" onclick="loadSummary()">
+              <i class="bi bi-eye"></i> View Summary
+            </button>
+            <div id="summary-box" class="mt-3 text-start small" style="display:none;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- USERS SECTION -->
+    <div id="section-users" class="section">
+      <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-primary btn-sm" onclick="openAddUser()">
+          <i class="bi bi-plus"></i> Add User
+        </button>
+      </div>
+      <div class="chart-card">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Name</th><th>Username</th><th>Email</th>
+              <th>Role</th><th>Location</th><th>Status</th><th>Last Login</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="users-table-body">
+            <tr><td colspan="7" class="text-center text-muted py-4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ADD BENEFICIARY MODAL -->
+<div class="modal fade" id="addBenModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Register New Beneficiary</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="ben-form-error" class="alert alert-danger" style="display:none;"></div>
+        <div id="ben-form-warning" class="alert alert-warning" style="display:none;"></div>
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label">First Name *</label>
+            <input type="text" id="ben-fname" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Last Name *</label>
+            <input type="text" id="ben-lname" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Date of Birth</label>
+            <input type="date" id="ben-dob" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Gender</label>
+            <select id="ben-gender" class="form-select">
+              <option value="">Select</option>
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Phone</label>
+            <input type="text" id="ben-phone" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">National ID (optional)</label>
+            <input type="text" id="ben-nationalid" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">National ID (optional)</label>
+            <input type="text" id="ben-nationalid" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">State</label>
+            <input type="text" id="ben-state" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">LGA</label>
+            <input type="text" id="ben-lga" class="form-control">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Ward</label>
+            <input type="text" id="ben-ward" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Program Type *</label>
+            <select id="ben-program-type" class="form-select">
+              <option value="">Select Program</option>
+              <option value="nutrition">Nutrition Support</option>
+              <option value="cash_aid">Cash Aid</option>
+              <option value="food_support">Food Support</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Household Size</label>
+            <input type="number" id="ben-household" class="form-control" min="1">
+          </div>
+          <div class="col-12">
+            <label class="form-label">Address</label>
+            <input type="text" id="ben-address" class="form-control">
+          </div>
+        </div>
+        <input type="hidden" id="ben-force" value="false">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="submitBeneficiary()">Register</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD USER MODAL -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Add New User</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="user-form-error" class="alert alert-danger" style="display:none;"></div>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Full Name *</label>
+            <input type="text" id="user-fullname" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Username *</label>
+            <input type="text" id="user-username" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Email *</label>
+            <input type="email" id="user-email" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Password *</label>
+            <input type="password" id="user-password" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Role *</label>
+            <select id="user-role" class="form-select">
+              <option value="field_worker">Field Worker</option>
+              <option value="supervisor">Supervisor</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Phone</label>
+            <input type="text" id="user-phone" class="form-control">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Location</label>
+            <input type="text" id="user-location" class="form-control">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="submitUser()">Create User</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- VIEW BENEFICIARY MODAL -->
+<div class="modal fade" id="viewBenModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Beneficiary Details</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <img id="view-ben-photo" style="max-width:150px; border-radius:10px; display:none; margin-bottom:15px;">
+        <div id="view-ben-details" class="text-start mb-3"></div>
+        <div id="view-ben-qr" class="d-flex justify-content-center"></div>
+        <small class="text-muted d-block mt-2">Scan this code to find this beneficiary in the field app</small>
+        <div id="view-ben-actions" class="mt-3" style="display:none;">
+          <button class="btn btn-success btn-sm me-2" onclick="approveBeneficiary(currentViewBenId)">✅ Approve</button>
+          <button class="btn btn-danger btn-sm" onclick="rejectBeneficiary(currentViewBenId)">❌ Reject</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="assignTaskModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Assign Task</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="task-form-error" class="alert alert-danger" style="display:none;"></div>
+        <div class="mb-3">
+          <label class="form-label">Assign To *</label>
+          <select id="task-assignee" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Title *</label>
+          <input type="text" id="task-title" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+          <textarea id="task-description" class="form-control" rows="3"></textarea>
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Due Date</label>
+            <input type="date" id="task-due" class="form-control">
+          </div>
+          <div class="col-6">
+            <label class="form-label">Priority</label>
+            <select id="task-priority" class="form-select">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="submitTask()">Assign</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="sendAnnounceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Send Announcement</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="announce-form-error" class="alert alert-danger" style="display:none;"></div>
+        <div class="mb-3">
+          <label class="form-label">Title *</label>
+          <input type="text" id="announce-title" class="form-control">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Message *</label>
+          <textarea id="announce-message" class="form-control" rows="4"></textarea>
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Send To</label>
+            <select id="announce-target" class="form-select">
+              <option value="all">Everyone</option>
+              <option value="field_worker">Field Workers</option>
+              <option value="supervisor">Supervisors</option>
+              <option value="admin">Admins</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Priority</label>
+            <select id="announce-priority" class="form-select">
+              <option value="normal" selected>Normal</option>
+              <option value="important">Important</option>
+              <option value="urgent">Urgent</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="submitAnnouncement()">Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  const API = '/api';
+  let TOKEN = localStorage.getItem('his_token');
+  let USER = JSON.parse(localStorage.getItem('his_user') || '{}');
+  let benPage = 1;
+  let forceCreate = false;
+
+  // Check auth
+  if (!TOKEN) window.location.href = 'login.html';
+
+  document.getElementById('user-name').textContent = USER.full_name || '';
+
+  function headers() {
+    return { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` };
+  }
+
+  async function api(path, method='GET', body=null) {
+    const opts = { method, headers: headers() };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(`${API}${path}`, opts);
+    if (res.status === 401) { logout(); return null; }
+    return res.json();
+  }
+
+  function logout() {
+    localStorage.clear();
+    window.location.href = 'login.html';
+  }
+
+  function showSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    document.getElementById(`section-${name}`).classList.add('active');
+    event.target.classList.add('active');
+
+    const titles = {
+      dashboard: 'Dashboard', beneficiaries: 'Beneficiaries',
+      distributions: 'Distributions', health: 'Health Visits',
+      alerts: 'Fraud Alerts', incidents: 'Incidents', tasks: 'Tasks', announcements: 'Announcements', workers: 'Worker Performance',
+      audit: 'Audit Log', reports: 'Reports', users: 'User Management'
+    };
+    document.getElementById('page-title').textContent = titles[name] || name;
+
+    if (name === 'beneficiaries') loadBeneficiaries();
+    if (name === 'distributions') loadDistributions();
+    if (name === 'health') loadHealthVisits();
+    if (name === 'alerts') loadAlerts();
+    if (name === 'incidents') loadIncidents();
+    if (name === 'tasks') loadTasks();
+    if (name === 'announcements') loadAnnouncements();
+    if (name === 'workers') loadWorkerStats();
+    if (name === 'audit') loadAuditLog();
+    if (name === 'users') loadUsers();
+  }
+
+  // ---- DASHBOARD ----
+  async function loadDashboard() {
+    const summary = await api('/reports/summary');
+    if (!summary) return;
+    document.getElementById('stat-beneficiaries').textContent = summary.total_beneficiaries;
+    document.getElementById('stat-distributions').textContent = summary.total_distributions;
+    document.getElementById('stat-visits').textContent = summary.total_health_visits;
+    document.getElementById('stat-alerts').textContent = summary.open_fraud_alerts;
+
+    if (summary.open_fraud_alerts > 0) {
+      const badge = document.getElementById('alert-badge');
+      badge.textContent = summary.open_fraud_alerts;
+      badge.style.display = 'inline';
+    }
+
+    const bStats = await api('/beneficiaries/stats');
+    if (bStats) {
+      new Chart(document.getElementById('programChart'), {
+        type: 'doughnut',
+        data: {
+          labels: bStats.by_program.map(p => p.program || 'Unknown'),
+          datasets: [{ data: bStats.by_program.map(p => p.count),
+            backgroundColor: ['#0d6efd','#198754','#fd7e14','#0dcaf0','#6f42c1'] }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+      });
+    }
+
+    const hStats = await api('/health/stats');
+    if (hStats) {
+      new Chart(document.getElementById('nutritionChart'), {
+        type: 'bar',
+        data: {
+          labels: ['SAM', 'MAM', 'Normal'],
+          datasets: [{ label: 'Cases',
+            data: [hStats.SAM, hStats.MAM, hStats.Normal],
+            backgroundColor: ['#dc3545','#fd7e14','#198754'] }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+
+    const dStats = await api('/distributions/stats');
+    if (dStats && dStats.by_cycle.length) {
+      new Chart(document.getElementById('cycleChart'), {
+        type: 'line',
+        data: {
+          labels: dStats.by_cycle.map(c => c.cycle).reverse(),
+          datasets: [{
+            label: 'Distributions',
+            data: dStats.by_cycle.map(c => c.count).reverse(),
+            borderColor: '#0d6efd', backgroundColor: 'rgba(13,110,253,0.1)',
+            tension: 0.4, fill: true
+          }]
+        },
+        options: { responsive: true }
+      });
+    }
+  }
+
+  // ---- BENEFICIARIES ----
+  async function loadBeneficiaries() {
+    const search = document.getElementById('ben-search').value;
+    const program = document.getElementById('ben-program').value;
+    const status = document.getElementById('ben-status').value;
+    const data = await api(`/beneficiaries/?page=${benPage}&per_page=15&search=${search}&program=${program}&status=${status}`);
+    if (!data) return;
+
+    const tbody = document.getElementById('ben-table-body');
+    if (!data.beneficiaries.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">No records found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.beneficiaries.map(b => `
+      <tr>
+        <td><small class="badge bg-light text-dark border">${b.beneficiary_id}</small></td>
+        <td><strong>${b.full_name}</strong></td>
+        <td>${b.gender || '—'}</td>
+        <td>${b.state || '—'} / ${b.lga || '—'}</td>
+        <td><span class="badge bg-primary">${b.program_type || '—'}</span></td>
+        <td><span class="badge ${b.status==='active'?'bg-success':b.status==='pending'?'bg-warning text-dark':b.status==='rejected'?'bg-danger':'bg-secondary'}">${b.status}</span></td>
+        <td><small>${b.registered_at ? new Date(b.registered_at).toLocaleDateString() : '—'}</small></td>
+        <td><button class="btn btn-outline-primary btn-sm" onclick="viewBeneficiary(${b.id})">View</button></td>
+      </tr>
+    `).join('');
+
+    document.getElementById('ben-total').textContent = `Showing page ${data.current_page} of ${data.pages} — ${data.total} total`;
+  }
+
+  function openAddBeneficiary() {
+    forceCreate = false;
+    document.getElementById('ben-force').value = 'false';
+    document.getElementById('ben-form-error').style.display = 'none';
+    document.getElementById('ben-form-warning').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('addBenModal')).show();
+  }
+
+  async function submitBeneficiary() {
+    const fname = document.getElementById('ben-fname').value.trim();
+    const lname = document.getElementById('ben-lname').value.trim();
+    const program = document.getElementById('ben-program-type').value;
+
+    if (!fname || !lname || !program) {
+      document.getElementById('ben-form-error').textContent = 'First name, last name, and program are required.';
+      document.getElementById('ben-form-error').style.display = 'block';
+      return;
+    }
+
+    const body = {
+      first_name: fname,
+      last_name: lname,
+      date_of_birth: document.getElementById('ben-dob').value || null,
+      gender: document.getElementById('ben-gender').value,
+      phone: document.getElementById('ben-phone').value,
+      national_id: document.getElementById('ben-nationalid').value,
+      state: document.getElementById('ben-state').value,
+      lga: document.getElementById('ben-lga').value,
+      ward: document.getElementById('ben-ward').value,
+      program_type: program,
+      household_size: parseInt(document.getElementById('ben-household').value) || null,
+      address: document.getElementById('ben-address').value,
+      force_create: forceCreate
+    };
+
+    const opts = { method: 'POST', headers: headers(), body: JSON.stringify(body) };
+    const res = await fetch(`${API}/beneficiaries/`, opts);
+    const data = await res.json();
+
+    if (res.status === 409) {
+      const warnEl = document.getElementById('ben-form-warning');
+      warnEl.innerHTML = `⚠️ <strong>Possible duplicates found:</strong><br>
+        ${data.duplicates.map(d => `${d.full_name} (${d.beneficiary_id}) — ${d.match_score}% match`).join('<br>')}
+        <br><br><button class="btn btn-warning btn-sm mt-1" onclick="forceSubmit()">Proceed Anyway</button>`;
+      warnEl.style.display = 'block';
+      return;
+    }
+
+    if (res.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('addBenModal')).hide();
+      loadBeneficiaries();
+      alert(`✅ Beneficiary registered: ${data.beneficiary.beneficiary_id}`);
+    } else {
+      document.getElementById('ben-form-error').textContent = data.error || 'Error occurred';
+      document.getElementById('ben-form-error').style.display = 'block';
+    }
+  }
+
+  function forceSubmit() {
+    forceCreate = true;
+    document.getElementById('ben-form-warning').style.display = 'none';
+    submitBeneficiary();
+  }
+
+  let currentViewBenId = null;
+
+  async function approveBeneficiary(id) {
+    const res = await fetch(`${API}/beneficiaries/${id}/approve`, { method: 'POST', headers: headers() });
+    const data = await res.json();
+    if (res.ok) { alert('✅ Approved'); bootstrap.Modal.getInstance(document.getElementById('viewBenModal')).hide(); loadBeneficiaries(); }
+    else { alert(data.error || 'Approval failed'); }
+  }
+
+  async function rejectBeneficiary(id) {
+    const reason = prompt('Reason for rejection (optional):', '');
+    if (reason === null) return;
+    const res = await fetch(`${API}/beneficiaries/${id}/reject`, {
+      method: 'POST', headers: headers(), body: JSON.stringify({ reason })
+    });
+    const data = await res.json();
+    if (res.ok) { alert('❌ Rejected'); bootstrap.Modal.getInstance(document.getElementById('viewBenModal')).hide(); loadBeneficiaries(); }
+    else { alert(data.error || 'Rejection failed'); }
+  }
+
+  async function viewBeneficiary(id) {
+    currentViewBenId = id;
+    const b = await api(`/beneficiaries/${id}`);
+    if (!b) return;
+
+    document.getElementById('view-ben-details').innerHTML = `
+      <strong>${b.full_name}</strong><br>
+      <small class="text-muted">ID: ${b.beneficiary_id}</small><br>
+      National ID: ${b.national_id || '—'}<br>
+      Program: ${b.program_type}<br>
+      State: ${b.state || '—'} | LGA: ${b.lga || '—'}<br>
+      Household: ${b.household_size || '—'}<br>
+      Distributions: ${b.distributions.length}<br>
+      Health Visits: ${b.health_visits.length}<br>
+      Status: <span class="badge ${b.status==='active'?'bg-success':'bg-secondary'}">${b.status}</span>
+    `;
+
+    const photoEl = document.getElementById('view-ben-photo');
+    if (b.has_photo) {
+      const photoData = await api(`/beneficiaries/${id}/photo`);
+      if (photoData && photoData.photo_base64) {
+        photoEl.src = `data:image/jpeg;base64,${photoData.photo_base64}`;
+        photoEl.style.display = 'inline-block';
+      }
+    } else {
+      photoEl.style.display = 'none';
+    }
+
+    const qrDiv = document.getElementById('view-ben-qr');
+    qrDiv.innerHTML = '';
+    new QRCode(qrDiv, { text: b.beneficiary_id, width: 150, height: 150 });
+
+    document.getElementById('view-ben-actions').style.display = b.status === 'pending' ? 'block' : 'none';
+
+    new bootstrap.Modal(document.getElementById('viewBenModal')).show();
+  }
+
+  // ---- DISTRIBUTIONS ----
+  async function loadDistributions() {
+    const cycle = document.getElementById('dist-cycle').value;
+    const type = document.getElementById('dist-type').value;
+    const data = await api(`/distributions/?cycle=${cycle}&aid_type=${type}`);
+    if (!data) return;
+
+    const tbody = document.getElementById('dist-table-body');
+    if (!data.distributions.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No records found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.distributions.map(d => `
+      <tr>
+        <td><small class="badge bg-light text-dark border">${d.distribution_id}</small></td>
+        <td>${d.beneficiary_id}</td>
+        <td><span class="badge bg-info text-dark">${d.aid_type || '—'}</span></td>
+        <td>${d.amount ? '₦' + d.amount.toLocaleString() : ''} ${d.quantity || ''}</td>
+        <td>${d.cycle || '—'}</td>
+        <td>${d.location || '—'}</td>
+        <td><small>${d.distribution_date ? new Date(d.distribution_date).toLocaleDateString() : '—'}</small></td>
+      </tr>
+    `).join('');
+    document.getElementById('dist-total').textContent = `Total: ${data.total} records`;
+  }
+
+  // ---- HEALTH VISITS ----
+  async function loadHealthVisits() {
+    const status = document.getElementById('health-status').value;
+    const data = await api(`/health/?nutrition_status=${status}`);
+    if (!data) return;
+
+    const statusClass = { SAM: 'badge-sam', MAM: 'badge-mam', Normal: 'badge-normal' };
+    const tbody = document.getElementById('health-table-body');
+    if (!data.visits.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No records found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.visits.map(v => `
+      <tr>
+        <td><small class="badge bg-light text-dark border">${v.visit_id}</small></td>
+        <td>${v.beneficiary_id}</td>
+        <td>${v.muac_cm || '—'}</td>
+        <td>${v.weight_kg || '—'}</td>
+        <td><span class="badge ${statusClass[v.nutrition_status] || 'bg-secondary'}">${v.nutrition_status || '—'}</span></td>
+        <td>${v.referral ? '<span class="badge bg-danger">Yes</span>' : '<span class="badge bg-success">No</span>'}</td>
+        <td><small>${v.visit_date ? new Date(v.visit_date).toLocaleDateString() : '—'}</small></td>
+      </tr>
+    `).join('');
+    document.getElementById('health-total').textContent = `Total: ${data.total} records`;
+  }
+
+  // ---- FRAUD ALERTS ----
+  async function loadAlerts() {
+    const status = document.getElementById('alert-status-filter').value;
+    const severity = document.getElementById('alert-severity-filter').value;
+    const data = await api(`/fraud/?status=${status}&severity=${severity}`);
+    if (!data) return;
+
+    const tbody = document.getElementById('alerts-table-body');
+    if (!data.alerts.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No alerts found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.alerts.map(a => `
+      <tr>
+        <td>${a.id}</td>
+        <td><small>${a.alert_type?.replace(/_/g,' ')}</small></td>
+        <td><span class="badge badge-${a.severity}">${a.severity}</span></td>
+        <td><small>${a.description || '—'}</small></td>
+        <td><span class="badge badge-${a.status}">${a.status}</span></td>
+        <td><small>${a.created_at ? new Date(a.created_at).toLocaleDateString() : '—'}</small></td>
+        <td>
+          ${a.status === 'open' ? `
+            <button class="btn btn-success btn-sm" onclick="resolveAlert(${a.id},'resolved')">Resolve</button>
+            <button class="btn btn-secondary btn-sm ms-1" onclick="resolveAlert(${a.id},'dismissed')">Dismiss</button>
+          ` : '—'}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function resolveAlert(id, status) {
+    const notes = prompt(`Notes for ${status}:`);
+    if (notes === null) return;
+    const data = await api(`/fraud/${id}/resolve`, 'POST', { status, notes });
+    if (data) loadAlerts();
+  }
+
+  // ---- ANNOUNCEMENTS ----
+  function openSendAnnouncement() {
+    document.getElementById('announce-form-error').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('sendAnnounceModal')).show();
+  }
+
+  async function submitAnnouncement() {
+    const title = document.getElementById('announce-title').value.trim();
+    const message = document.getElementById('announce-message').value.trim();
+    if (!title || !message) {
+      document.getElementById('announce-form-error').textContent = 'Title and message are required.';
+      document.getElementById('announce-form-error').style.display = 'block';
+      return;
+    }
+    const body = {
+      title, message,
+      target_role: document.getElementById('announce-target').value,
+      priority: document.getElementById('announce-priority').value
+    };
+    const data = await api('/announcements/', 'POST', body);
+    if (data && data.announcement) {
+      bootstrap.Modal.getInstance(document.getElementById('sendAnnounceModal')).hide();
+      loadAnnouncements();
+      alert('✅ Announcement sent');
+    } else {
+      document.getElementById('announce-form-error').textContent = (data && data.error) || 'Error';
+      document.getElementById('announce-form-error').style.display = 'block';
+    }
+  }
+
+  async function loadAnnouncements() {
+    const data = await api('/announcements/all');
+    if (!data) return;
+    const tbody = document.getElementById('announcements-table-body');
+    if (!data.announcements.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No announcements sent yet</td></tr>';
+      return;
+    }
+    const priorityBadge = { urgent: 'bg-danger', important: 'bg-warning text-dark', normal: 'bg-info text-dark' };
+    tbody.innerHTML = data.announcements.map(a => `
+      <tr>
+        <td><strong>${a.title}</strong></td>
+        <td><small>${(a.message||'').substring(0,60)}${a.message && a.message.length>60?'...':''}</small></td>
+        <td><span class="badge bg-secondary">${a.target_role}</span></td>
+        <td><span class="badge ${priorityBadge[a.priority]||'bg-secondary'}">${a.priority}</span></td>
+        <td><small>${a.created_at ? new Date(a.created_at).toLocaleDateString() : '—'}</small></td>
+        <td>${USER.role === 'admin' ? `<button class="btn btn-outline-danger btn-sm" onclick="deleteAnnouncement(${a.id})">Delete</button>` : '—'}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function deleteAnnouncement(id) {
+    if (!confirm('Delete this announcement?')) return;
+    const res = await fetch(`${API}/announcements/${id}`, { method: 'DELETE', headers: headers() });
+    if (res.ok) loadAnnouncements();
+    else alert('Could not delete');
+  }
+
+  // ---- TASKS ----
+  async function openAssignTask() {
+    document.getElementById('task-form-error').style.display = 'none';
+    const users = await api('/auth/users');
+    const select = document.getElementById('task-assignee');
+    if (users) {
+      select.innerHTML = users.filter(u => u.role === 'field_worker').map(u => `<option value="${u.id}">${u.full_name} (${u.username})</option>`).join('');
+    }
+    new bootstrap.Modal(document.getElementById('assignTaskModal')).show();
+  }
+
+  async function submitTask() {
+    const title = document.getElementById('task-title').value.trim();
+    const assignee = document.getElementById('task-assignee').value;
+    if (!title || !assignee) {
+      document.getElementById('task-form-error').textContent = 'Title and assignee are required.';
+      document.getElementById('task-form-error').style.display = 'block';
+      return;
+    }
+    const body = {
+      title,
+      assigned_to: parseInt(assignee),
+      description: document.getElementById('task-description').value,
+      due_date: document.getElementById('task-due').value || null,
+      priority: document.getElementById('task-priority').value
+    };
+    const data = await api('/tasks/', 'POST', body);
+    if (data && data.task) {
+      bootstrap.Modal.getInstance(document.getElementById('assignTaskModal')).hide();
+      loadTasks();
+      alert('✅ Task assigned');
+    } else {
+      document.getElementById('task-form-error').textContent = (data && data.error) || 'Error';
+      document.getElementById('task-form-error').style.display = 'block';
+    }
+  }
+
+  async function loadTasks() {
+    const status = document.getElementById('task-status-filter').value;
+    const [data, users] = await Promise.all([api(`/tasks/?status=${status}`), api('/auth/users')]);
+    if (!data) return;
+    const userMap = {};
+    (users || []).forEach(u => userMap[u.id] = u.full_name);
+    const tbody = document.getElementById('tasks-table-body');
+    if (!data.tasks.length) {
+      tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No tasks found</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.tasks.map(t => `
+      <tr>
+        <td><strong>${t.title}</strong><br><small class="text-muted">${t.description || ''}</small></td>
+        <td>${userMap[t.assigned_to] || `User #${t.assigned_to}`}</td>
+        <td><span class="badge bg-secondary">${t.priority}</span></td>
+        <td>${t.due_date || '—'}</td>
+        <td><span class="badge ${t.status==='completed'?'bg-success':t.status==='in_progress'?'bg-warning text-dark':'bg-secondary'}">${t.status}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  // ---- INCIDENTS ----
+  async function loadIncidents() {
+    const status = document.getElementById('incident-status-filter').value;
+    const priority = document.getElementById('incident-priority-filter').value;
+    const data = await api(`/incidents/?status=${status}&priority=${priority}`);
+    if (!data) return;
+    const tbody = document.getElementById('incidents-table-body');
+    if (!data.incidents.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">No incidents found</td></tr>';
+      return;
+    }
+    const priorityBadge = { critical: 'bg-danger', high: 'bg-warning text-dark', medium: 'bg-info text-dark', low: 'bg-secondary' };
+    tbody.innerHTML = data.incidents.map(i => `
+      <tr>
+        <td><small class="badge bg-light text-dark border">${i.incident_id}</small></td>
+        <td><span class="badge bg-primary">${i.category || '—'}</span></td>
+        <td><span class="badge ${priorityBadge[i.priority] || 'bg-secondary'}">${i.priority}</span></td>
+        <td><small>${(i.description || '').substring(0, 60)}${i.description && i.description.length > 60 ? '...' : ''}</small>
+          ${i.has_photo ? ` <a href="#" onclick="viewIncidentPhoto(${i.id}); return false;">📷</a>` : ''}
+        </td>
+        <td><span class="badge ${i.status==='open'?'bg-danger':i.status==='resolved'?'bg-success':'bg-secondary'}">${i.status}</span></td>
+        <td><small>${i.reported_at ? new Date(i.reported_at).toLocaleString() : '—'}</small></td>
+        <td>
+          ${i.status === 'open' ? `
+            <button class="btn btn-success btn-sm" onclick="resolveIncident(${i.id},'resolved')">Resolve</button>
+            <button class="btn btn-secondary btn-sm ms-1" onclick="resolveIncident(${i.id},'dismissed')">Dismiss</button>
+          ` : '—'}
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  async function viewIncidentPhoto(id) {
+    const data = await api(`/incidents/${id}/photo`);
+    if (!data || !data.photo_base64) return;
+    const win = window.open('', '_blank');
+    win.document.write(`<img src="data:image/jpeg;base64,${data.photo_base64}" style="max-width:100%;">`);
+  }
+
+  async function resolveIncident(id, status) {
+    const notes = prompt(`Notes for marking as ${status}:`, '');
+    if (notes === null) return;
+    const data = await api(`/incidents/${id}/resolve`, 'POST', { status, notes });
+    if (data) loadIncidents();
+  }
+
+  // ---- WORKER PERFORMANCE ----
+  async function loadWorkerStats() {
+    const data = await api('/fraud/worker-stats');
+    if (!data) return;
+    const tbody = document.getElementById('workers-table-body');
+    if (!data.workers.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">No field workers yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.workers.map(w => `
+      <tr>
+        <td><strong>${w.full_name}</strong></td>
+        <td><span class="badge bg-secondary">${w.role}</span></td>
+        <td>${w.beneficiaries_registered}</td>
+        <td>${w.distributions_made}</td>
+        <td>${w.flags}</td>
+        <td><span class="badge ${w.flag_rate_percent > 20 ? 'bg-danger' : w.flag_rate_percent > 5 ? 'bg-warning text-dark' : 'bg-success'}">${w.flag_rate_percent}%</span></td>
+      </tr>
+    `).join('');
+  }
+
+  // ---- AUDIT LOG ----
+  async function loadAuditLog() {
+    const data = await api('/audit/?per_page=50');
+    if (!data) return;
+    const tbody = document.getElementById('audit-table-body');
+    if (!data.logs.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No activity yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.logs.map(l => `
+      <tr>
+        <td><small>${l.timestamp ? new Date(l.timestamp).toLocaleString() : '—'}</small></td>
+        <td>User #${l.user_id}</td>
+        <td><span class="badge bg-info text-dark">${l.action}</span></td>
+        <td><small>${l.details || '—'}</small></td>
+        <td><small>${l.old_value && l.new_value ? `${l.old_value} → ${l.new_value}` : (l.new_value || '—')}</small></td>
+        <td><small>${l.device_id || '—'}</small></td>
+      </tr>
+    `).join('');
+  }
+
+  // ---- USERS ----
+  async function loadUsers() {
+    const data = await api('/auth/users');
+    if (!data) return;
+    const tbody = document.getElementById('users-table-body');
+    tbody.innerHTML = data.map(u => `
+      <tr>
+        <td><strong>${u.full_name}</strong></td>
+        <td>${u.username}</td>
+        <td>${u.email}</td>
+        <td><span class="badge ${u.role==='admin'?'bg-danger':u.role==='supervisor'?'bg-warning text-dark':'bg-primary'}">${u.role}</span></td>
+        <td>${u.location || '—'}</td>
+        <td><span class="badge ${u.is_active?'bg-success':'bg-secondary'}">${u.is_active?'Active':'Inactive'}</span></td>
+        <td><small>${u.last_login ? new Date(u.last_login).toLocaleString() : 'Never'}</small></td>
+        <td><button class="btn btn-outline-primary btn-sm" onclick='editUser(${u.id}, "${u.role}", "${(u.location||"").replace(/"/g,"")}", ${u.is_active})'>Edit</button></td>
+      </tr>
+    `).join('');
+  }
+
+  async function editUser(id, currentRole, currentLocation, currentActive) {
+    const newRole = prompt('Set role (admin / supervisor / field_worker):', currentRole);
+    if (newRole === null) return;
+    const newLocation = prompt('Set assigned area/location:', currentLocation || '');
+    if (newLocation === null) return;
+    const activeInput = prompt('Active? (yes/no):', currentActive ? 'yes' : 'no');
+    if (activeInput === null) return;
+
+    const res = await fetch(`${API}/auth/users/${id}`, {
+      method: 'PUT', headers: headers(),
+      body: JSON.stringify({
+        role: newRole.trim(),
+        location: newLocation.trim(),
+        is_active: activeInput.trim().toLowerCase() === 'yes'
+      })
+    });
+    const data = await res.json();
+    if (res.ok) { alert('✅ User updated'); loadUsers(); }
+    else { alert(data.error || 'Update failed'); }
+  }
+
+  function openAddUser() {
+    document.getElementById('user-form-error').style.display = 'none';
+    new bootstrap.Modal(document.getElementById('addUserModal')).show();
+  }
+
+  async function submitUser() {
+    const body = {
+      full_name: document.getElementById('user-fullname').value.trim(),
+      username: document.getElementById('user-username').value.trim(),
+      email: document.getElementById('user-email').value.trim(),
+      password: document.getElementById('user-password').value,
+      role: document.getElementById('user-role').value,
+      phone: document.getElementById('user-phone').value,
+      location: document.getElementById('user-location').value
+    };
+
+    if (!body.full_name || !body.username || !body.email || !body.password) {
+      document.getElementById('user-form-error').textContent = 'All required fields must be filled.';
+      document.getElementById('user-form-error').style.display = 'block';
+      return;
+    }
+
+    const res = await fetch(`${API}/auth/register`, {
+      method: 'POST', headers: headers(), body: JSON.stringify(body)
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide();
+      loadUsers();
+      alert('✅ User created successfully');
+    } else {
+      document.getElementById('user-form-error').textContent = data.error || 'Error';
+      document.getElementById('user-form-error').style.display = 'block';
+    }
+  }
+
+async function exportData(type) {
+  try {
+    const res = await fetch(`/api/reports/export/${type}`, { headers: headers() });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({error: 'Export failed'}));
+      alert(data.error || 'No records to export');
+      return;
+    }
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${type}_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (e) {
+    alert('Export error: ' + e.message);
+  }
+}
+
+  async function loadSummary() {
+    const data = await api('/reports/summary');
+    if (!data) return;
+    const box = document.getElementById('summary-box');
+    box.style.display = 'block';
+    box.innerHTML = `
+      <table class="table table-sm table-bordered mb-0">
+        <tr><td>Total Beneficiaries</td><td><strong>${data.total_beneficiaries}</strong></td></tr>
+        <tr><td>Active Beneficiaries</td><td><strong>${data.active_beneficiaries}</strong></td></tr>
+        <tr><td>Total Distributions</td><td><strong>${data.total_distributions}</strong></td></tr>
+        <tr><td>Health Visits</td><td><strong>${data.total_health_visits}</strong></td></tr>
+        <tr><td>Open Fraud Alerts</td><td><strong class="text-danger">${data.open_fraud_alerts}</strong></td></tr>
+      </table>
+    `;
+  }
+
+  // Hide users link for non-admins
+  if (USER.role !== 'admin') {
+    document.getElementById('users-link').style.display = 'none';
+    document.getElementById('send-announce-btn').style.display = 'none';
+  }
+
+  // Initial load
+  loadDashboard();
+</script>
+</body>
+</html>

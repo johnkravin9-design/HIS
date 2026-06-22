@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>HIS Field App</title>
+  <link rel="manifest" href="manifest.json">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+    .topbar {
+      background: linear-gradient(135deg, #0d6efd, #0dcaf0);
+      color: white; padding: 15px 20px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar h5 { margin: 0; font-weight: 800; }
+    .topbar small { opacity: 0.85; }
+    .screen { display: none; padding: 15px; }
+    .screen.active { display: block; }
+    .menu-card {
+      background: white; border-radius: 14px;
+      padding: 20px; margin-bottom: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+      cursor: pointer; transition: transform 0.15s;
+      display: flex; align-items: center; gap: 15px;
+      border-left: 5px solid;
+    }
+    .menu-card:active { transform: scale(0.97); }
+    .menu-card.blue { border-color: #0d6efd; }
+    .menu-card.green { border-color: #198754; }
+    .menu-card.orange { border-color: #fd7e14; }
+    .menu-card.teal { border-color: #0dcaf0; }
+    .menu-card .icon { font-size: 2rem; }
+    .menu-card h6 { margin: 0 0 2px; font-weight: 700; }
+    .menu-card p { margin: 0; color: #6c757d; font-size: 0.82rem; }
+    .stat-pill {
+      background: white; border-radius: 10px;
+      padding: 12px 15px; display: flex;
+      justify-content: space-between; align-items: center;
+      box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+      margin-bottom: 8px;
+    }
+    .form-card { background: white; border-radius: 14px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.07); }
+    .sync-badge {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #0d6efd; color: white;
+      border-radius: 50px; padding: 12px 18px;
+      box-shadow: 0 4px 20px rgba(13,110,253,0.4);
+      cursor: pointer; font-size: 0.85rem; font-weight: 600;
+      display: flex; align-items: center; gap: 6px;
+      z-index: 999;
+    }
+    .pending-dot {
+      background: #ffc107; border-radius: 50%;
+      width: 10px; height: 10px; display: inline-block;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="d-flex justify-content-between align-items-center">
+    <div>
+      <h5>🌍 HIS Field</h5>
+      <small id="worker-name">Loading...</small>
+    </div>
+    <div class="text-end">
+      <div id="net-status" class="badge bg-light text-dark">Checking...</div>
+      <div class="mt-1"><small id="pending-count" class="text-warning"></small></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN SCREEN -->
+<div id="screen-login" class="screen active" style="padding:30px 15px;">
+  <div class="text-center mb-4 mt-2">
+    <div style="font-size:4rem;">🌍</div>
+    <h4 class="fw-bold">HIS Field App</h4>
+    <p class="text-muted small">Humanitarian Intelligence System</p>
+  </div>
+  <div class="form-card">
+    <div id="login-error" class="alert alert-danger" style="display:none;"></div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Username</label>
+      <input type="text" id="login-user" class="form-control form-control-lg">
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Password</label>
+      <input type="password" id="login-pass" class="form-control form-control-lg">
+    </div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Server URL</label>
+      <input type="text" id="login-server" class="form-control" value="http://127.0.0.1:5000">
+      <small class="text-muted">Change this to your server address</small>
+    </div>
+    <button class="btn btn-primary btn-lg w-100" onclick="doLogin()">Login</button>
+  </div>
+</div>
+
+<!-- HOME SCREEN -->
+<div id="screen-home" class="screen">
+  <div class="mt-2 mb-3">
+    <div class="stat-pill">
+      <span class="text-muted small">Offline Records</span>
+      <strong id="stat-offline">0</strong>
+    </div>
+    <div class="stat-pill">
+      <span class="text-muted small">Beneficiaries (Local)</span>
+      <strong id="stat-local-ben">0</strong>
+    </div>
+  </div>
+
+  <div class="menu-card blue" onclick="showScreen('register')">
+    <div class="icon text-primary">👤</div>
+    <div><h6>Register Beneficiary</h6><p>Add a new beneficiary to the program</p></div>
+  </div>
+
+  <div class="menu-card green" onclick="showScreen('distribute')">
+    <div class="icon text-success">📦</div>
+    <div><h6>Record Distribution</h6><p>Log aid distribution to a beneficiary</p></div>
+  </div>
+
+  <div class="menu-card green" onclick="showScreen('bulk')">
+    <div class="icon text-success">📦</div>
+    <div><h6>Bulk Distribution</h6><p>Log aid to many beneficiaries at once</p></div>
+  </div>
+
+  <div class="menu-card orange" onclick="showScreen('health')">
+    <div class="icon text-warning">🏥</div>
+    <div><h6>Health Visit</h6><p>Record nutrition and health monitoring</p></div>
+  </div>
+
+  <div class="menu-card teal" onclick="showScreen('announcements'); loadAnnouncements();">
+    <div class="icon text-info">📢</div>
+    <div><h6>Announcements <span id="announce-badge" class="badge bg-danger ms-1" style="display:none;"></span></h6><p>Notices from admin and supervisors</p></div>
+  </div>
+
+  <div class="menu-card blue" onclick="showScreen('tasks'); loadMyTasks();">
+    <div class="icon text-primary">✅</div>
+    <div><h6>My Tasks</h6><p>View and complete your assigned tasks</p></div>
+  </div>
+
+  <div class="menu-card orange" onclick="showScreen('incident')">
+    <div class="icon text-danger">🚨</div>
+    <div><h6>Report Incident</h6><p>Report emergencies, fraud, shortages, or security issues</p></div>
+  </div>
+
+  <div class="menu-card teal" onclick="showScreen('records')">
+    <div class="icon text-info">📋</div>
+    <div><h6>Offline Records</h6><p>View data saved locally before sync</p></div>
+  </div>
+
+  <button class="btn btn-outline-danger w-100 mt-2" onclick="doLogout()">
+    <i class="bi bi-box-arrow-left"></i> Logout
+  </button>
+</div>
+
+<!-- REGISTER BENEFICIARY -->
+<div id="screen-register" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">Register Beneficiary</h6>
+  </div>
+  <div class="form-card">
+    <div id="reg-success" class="alert alert-success" style="display:none;"></div>
+    <div id="reg-qr" class="text-center mb-3" style="display:none;"></div>
+    <div id="reg-error" class="alert alert-danger" style="display:none;"></div>
+    <div class="mb-3">
+      <label class="form-label">First Name *</label>
+      <input type="text" id="reg-fname" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Last Name *</label>
+      <input type="text" id="reg-lname" class="form-control">
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label">Date of Birth</label>
+        <input type="date" id="reg-dob" class="form-control">
+      </div>
+      <div class="col-6">
+        <label class="form-label">Gender</label>
+        <select id="reg-gender" class="form-select">
+          <option value="">Select</option><option>Male</option><option>Female</option>
+        </select>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Phone</label>
+      <input type="tel" id="reg-phone" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">National ID (optional)</label>
+      <input type="text" id="reg-nationalid" class="form-control" placeholder="e.g. NIN number">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Photo</label>
+      <input type="file" accept="image/*" capture="environment" id="reg-photo" class="form-control" onchange="previewPhoto(this)">
+      <img id="photo-preview" style="max-width:100%; border-radius:8px; margin-top:8px; display:none;">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">State</label>
+      <input type="text" id="reg-state" class="form-control">
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-6">
+        <label class="form-label">LGA</label>
+        <input type="text" id="reg-lga" class="form-control">
+      </div>
+      <div class="col-6">
+        <label class="form-label">Ward</label>
+        <input type="text" id="reg-ward" class="form-control">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Program Type *</label>
+      <select id="reg-program" class="form-select">
+        <option value="">Select Program</option>
+        <option value="nutrition">Nutrition Support</option>
+        <option value="cash_aid">Cash Aid</option>
+        <option value="food_support">Food Support</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Household Size</label>
+      <input type="number" id="reg-household" class="form-control" min="1">
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Address</label>
+      <input type="text" id="reg-address" class="form-control">
+    </div>
+    <button class="btn btn-primary btn-lg w-100" onclick="saveBeneficiary()">
+      <i class="bi bi-save"></i> Save Beneficiary
+    </button>
+  </div>
+</div>
+
+<!-- DISTRIBUTION -->
+<div id="screen-distribute" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">Record Distribution</h6>
+  </div>
+  <div class="form-card">
+    <div id="dist-success" class="alert alert-success" style="display:none;"></div>
+    <div id="dist-error" class="alert alert-danger" style="display:none;"></div>
+    <div class="mb-3">
+      <label class="form-label">Beneficiary ID *</label>
+      <div class="input-group">
+        <input type="text" id="dist-ben-id" class="form-control" placeholder="HIS-XXXXXX or DB ID">
+        <button type="button" class="btn btn-outline-primary" onclick="openScanner('dist-ben-id')">
+          <i class="bi bi-qr-code-scan"></i> Scan
+        </button>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Aid Type *</label>
+      <select id="dist-aid-type" class="form-select">
+        <option value="">Select</option>
+        <option value="cash">Cash</option>
+        <option value="food">Food</option>
+        <option value="nutrition_supplement">Nutrition Supplement</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Amount (₦)</label>
+      <input type="number" id="dist-amount" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Quantity / Description</label>
+      <input type="text" id="dist-qty" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Distribution Cycle *</label>
+      <input type="month" id="dist-cycle" class="form-control">
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Location</label>
+      <input type="text" id="dist-location" class="form-control">
+    </div>
+    <button class="btn btn-success btn-lg w-100" onclick="saveDistribution()">
+      <i class="bi bi-save"></i> Save Distribution
+    </button>
+  </div>
+</div>
+
+<!-- BULK DISTRIBUTION -->
+<div id="screen-bulk" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">Bulk Distribution</h6>
+  </div>
+  <div class="form-card">
+    <div id="bulk-success" class="alert alert-success" style="display:none;"></div>
+    <div id="bulk-error" class="alert alert-danger" style="display:none;"></div>
+    <div class="mb-3">
+      <label class="form-label">Aid Type *</label>
+      <select id="bulk-aid-type" class="form-select">
+        <option value="">Select</option>
+        <option value="cash">Cash</option>
+        <option value="food">Food</option>
+        <option value="nutrition_supplement">Nutrition Supplement</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Amount (₦) — applies to each</label>
+      <input type="number" id="bulk-amount" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Quantity / Description</label>
+      <input type="text" id="bulk-qty" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Distribution Cycle *</label>
+      <input type="month" id="bulk-cycle" class="form-control">
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Location</label>
+      <input type="text" id="bulk-location" class="form-control">
+    </div>
+    <hr>
+    <label class="form-label fw-semibold">Add Beneficiaries</label>
+    <div class="input-group mb-2">
+      <input type="text" id="bulk-ben-input" class="form-control" placeholder="Scan or type Beneficiary ID">
+      <button type="button" class="btn btn-outline-primary" onclick="openScanner('bulk-ben-input')">
+        <i class="bi bi-qr-code-scan"></i>
+      </button>
+      <button type="button" class="btn btn-primary" onclick="addBulkBeneficiary()">Add</button>
+    </div>
+    <div id="bulk-list" class="mb-3"><p class="text-muted small">No beneficiaries added yet.</p></div>
+    <button class="btn btn-success btn-lg w-100" onclick="saveBulkDistribution()">
+      <i class="bi bi-save"></i> Save All
+    </button>
+  </div>
+</div>
+
+<!-- HEALTH VISIT -->
+<div id="screen-health" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">Health Visit</h6>
+  </div>
+  <div class="form-card">
+    <div id="health-success" class="alert alert-success" style="display:none;"></div>
+    <div id="health-error" class="alert alert-danger" style="display:none;"></div>
+    <div class="mb-3">
+      <label class="form-label">Beneficiary ID *</label>
+      <div class="input-group">
+        <input type="text" id="hv-ben-id" class="form-control" placeholder="HIS-XXXXXX or DB ID">
+        <button type="button" class="btn btn-outline-primary" onclick="openScanner('hv-ben-id')">
+          <i class="bi bi-qr-code-scan"></i> Scan
+        </button>
+      </div>
+    </div>
+    <div class="row g-2 mb-3">
+      <div class="col-4">
+        <label class="form-label">Weight (kg)</label>
+        <input type="number" id="hv-weight" class="form-control" step="0.1">
+      </div>
+      <div class="col-4">
+        <label class="form-label">Height (cm)</label>
+        <input type="number" id="hv-height" class="form-control" step="0.1">
+      </div>
+      <div class="col-4">
+        <label class="form-label">MUAC (cm)</label>
+        <input type="number" id="hv-muac" class="form-control" step="0.1" oninput="updateNutritionStatus()">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Nutrition Status</label>
+      <div id="nutrition-display" class="alert alert-secondary py-2 mb-2 text-center fw-bold">
+        Enter MUAC to auto-classify
+      </div>
+      <select id="hv-nutrition" class="form-select">
+        <option value="">Auto / Override</option>
+        <option value="SAM">SAM — Severe Acute Malnutrition</option>
+        <option value="MAM">MAM — Moderate Acute Malnutrition</option>
+        <option value="Normal">Normal</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Symptoms</label>
+      <textarea id="hv-symptoms" class="form-control" rows="2"></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Treatment Given</label>
+      <textarea id="hv-treatment" class="form-control" rows="2"></textarea>
+    </div>
+    <div class="mb-3">
+      <div class="form-check form-switch">
+        <input class="form-check-input" type="checkbox" id="hv-referral" onchange="toggleReferral()">
+        <label class="form-check-label" for="hv-referral">Referred to Facility</label>
+      </div>
+    </div>
+    <div id="referral-field" class="mb-3" style="display:none;">
+      <label class="form-label">Referral Facility</label>
+      <input type="text" id="hv-facility" class="form-control">
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Next Visit Date</label>
+      <input type="date" id="hv-next" class="form-control">
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Notes</label>
+      <textarea id="hv-notes" class="form-control" rows="2"></textarea>
+    </div>
+    <button class="btn btn-warning btn-lg w-100 text-dark" onclick="saveHealthVisit()">
+      <i class="bi bi-save"></i> Save Health Visit
+    </button>
+  </div>
+</div>
+
+<!-- ANNOUNCEMENTS -->
+<div id="screen-announcements" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">Announcements</h6>
+  </div>
+  <div id="announcements-list"></div>
+</div>
+
+<!-- MY TASKS -->
+<div id="screen-tasks" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">My Tasks</h6>
+  </div>
+  <div id="tasks-list"></div>
+</div>
+
+<!-- INCIDENT REPORT -->
+<div id="screen-incident" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">Report Incident</h6>
+  </div>
+  <div class="form-card">
+    <div id="incident-success" class="alert alert-success" style="display:none;"></div>
+    <div id="incident-error" class="alert alert-danger" style="display:none;"></div>
+    <div class="mb-3">
+      <label class="form-label">Category *</label>
+      <select id="incident-category" class="form-select">
+        <option value="">Select</option>
+        <option value="emergency">Emergency</option>
+        <option value="fraud">Fraud</option>
+        <option value="shortage">Shortage</option>
+        <option value="security">Security Issue</option>
+        <option value="other">Other</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Priority *</label>
+      <select id="incident-priority" class="form-select">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+        <option value="critical">Critical</option>
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Description *</label>
+      <textarea id="incident-description" class="form-control" rows="4" placeholder="Describe what happened..."></textarea>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Photo (optional)</label>
+      <input type="file" accept="image/*" capture="environment" id="incident-photo" class="form-control" onchange="previewIncidentPhoto(this)">
+      <img id="incident-photo-preview" style="max-width:100%; border-radius:8px; margin-top:8px; display:none;">
+    </div>
+    <div class="mb-4">
+      <label class="form-label">Location Name (optional)</label>
+      <input type="text" id="incident-location" class="form-control" placeholder="e.g. Monday Market, Stall 12">
+    </div>
+    <button class="btn btn-danger btn-lg w-100" onclick="saveIncident()">
+      <i class="bi bi-exclamation-triangle"></i> Submit Incident Report
+    </button>
+  </div>
+</div>
+
+<!-- OFFLINE RECORDS -->
+<div id="screen-records" class="screen">
+  <div class="d-flex align-items-center gap-2 mb-3">
+    <button class="btn btn-sm btn-outline-secondary" onclick="showScreen('home')">← Back</button>
+    <h6 class="mb-0 fw-bold">Offline Records</h6>
+  </div>
+  <ul class="nav nav-pills mb-3" id="records-tabs">
+    <li class="nav-item"><a class="nav-link active" onclick="showRecords('beneficiaries')" href="#">Beneficiaries</a></li>
+    <li class="nav-item"><a class="nav-link" onclick="showRecords('distributions')" href="#">Distributions</a></li>
+    <li class="nav-item"><a class="nav-link" onclick="showRecords('health')" href="#">Health</a></li>
+  </ul>
+  <div id="records-content"></div>
+</div>
+
+<div class="sync-badge" onclick="doSync()" id="sync-fab" style="display:none;">
+  <span class="pending-dot"></span>
+  <span id="sync-label">Sync Now</span>
+</div>
+
+<div class="modal fade" id="qrScannerModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h6 class="modal-title mb-0">Scan Beneficiary QR Code</h6>
+        <button type="button" class="btn-close btn-close-white" onclick="closeScanner()"></button>
+      </div>
+      <div class="modal-body p-2">
+        <div id="qr-reader" style="width:100%;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  let API = localStorage.getItem('his_api') || 'http://127.0.0.1:5000/api';
+  let TOKEN = localStorage.getItem('his_token');
+  let USER = JSON.parse(localStorage.getItem('his_user') || '{}');
+  const DEVICE_ID = localStorage.getItem('his_device') || `DEV-${Date.now()}`;
+  localStorage.setItem('his_device', DEVICE_ID);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  function getOfflineData(key) {
+    try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; }
+  }
+  function saveOfflineData(key, arr) { localStorage.setItem(key, JSON.stringify(arr)); }
+
+  function updateStats() {
+    const bens = getOfflineData('offline_beneficiaries').length;
+    const dists = getOfflineData('offline_distributions').length;
+    const visits = getOfflineData('offline_health_visits').length;
+    const incidentsCount = getOfflineData('offline_incidents').length;
+    const total = bens + dists + visits + incidentsCount;
+    document.getElementById('stat-offline').textContent = total;
+    document.getElementById('stat-local-ben').textContent = bens;
+    if (total > 0) {
+      document.getElementById('sync-fab').style.display = 'flex';
+      document.getElementById('sync-label').textContent = `Sync (${total} pending)`;
+      document.getElementById('pending-count').textContent = `${total} pending sync`;
+    } else {
+      document.getElementById('sync-fab').style.display = 'none';
+      document.getElementById('pending-count').textContent = '';
+    }
+  }
+
+  function updateNetStatus() {
+    const el = document.getElementById('net-status');
+    if (navigator.onLine) { el.className = 'badge bg-success'; el.textContent = '● Online'; }
+    else { el.className = 'badge bg-danger'; el.textContent = '○ Offline'; }
+  }
+  window.addEventListener('online', updateNetStatus);
+  window.addEventListener('offline', updateNetStatus);
+  updateNetStatus();
+
+  function getLocation(callback) {
+    if (!navigator.geolocation) { callback(null, null); return; }
+    navigator.geolocation.getCurrentPosition(
+      pos => callback(pos.coords.latitude, pos.coords.longitude),
+      () => callback(null, null),
+      { timeout: 5000, enableHighAccuracy: true }
+    );
+  }
+
+  let qrScannerInstance = null;
+  let qrScannerTarget = null;
+  function openScanner(targetInputId) {
+    qrScannerTarget = targetInputId;
+    new bootstrap.Modal(document.getElementById('qrScannerModal')).show();
+    qrScannerInstance = new Html5Qrcode('qr-reader');
+    qrScannerInstance.start(
+      { facingMode: 'environment' }, { fps: 10, qrbox: 220 },
+      (decodedText) => { document.getElementById(qrScannerTarget).value = decodedText; closeScanner(); },
+      () => {}
+    ).catch(() => { alert('Camera could not start. Check camera permission.'); closeScanner(); });
+  }
+  function closeScanner() {
+    if (qrScannerInstance) {
+      qrScannerInstance.stop().then(() => { qrScannerInstance.clear(); qrScannerInstance = null; }).catch(() => {});
+    }
+    const modal = bootstrap.Modal.getInstance(document.getElementById('qrScannerModal'));
+    if (modal) modal.hide();
+  }
+
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(`screen-${name}`).classList.add('active');
+    if (name === 'home') updateStats();
+    if (name === 'records') showRecords('beneficiaries');
+  }
+
+  async function doLogin() {
+    const username = document.getElementById('login-user').value.trim();
+    const password = document.getElementById('login-pass').value;
+    API = document.getElementById('login-server').value.trim() + '/api';
+    if (!username || !password) {
+      document.getElementById('login-error').textContent = 'Enter username and password';
+      document.getElementById('login-error').style.display = 'block';
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        TOKEN = data.access_token; USER = data.user;
+        localStorage.setItem('his_token', TOKEN);
+        localStorage.setItem('his_user', JSON.stringify(USER));
+        localStorage.setItem('his_api', API);
+        document.getElementById('worker-name').textContent = USER.full_name;
+        showScreen('home'); updateStats();
+      } else {
+        document.getElementById('login-error').textContent = data.error || 'Login failed';
+        document.getElementById('login-error').style.display = 'block';
+      }
+    } catch (e) {
+      document.getElementById('login-error').textContent = 'Cannot reach server. Check server URL.';
+      document.getElementById('login-error').style.display = 'block';
+    }
+  }
+
+  function doLogout() {
+    if (getOfflineData('offline_beneficiaries').length + getOfflineData('offline_distributions').length + getOfflineData('offline_health_visits').length > 0) {
+      if (!confirm('You have unsynced data. Logout anyway?')) return;
+    }
+    localStorage.removeItem('his_token');
+    localStorage.removeItem('his_user');
+    showScreen('login');
+  }
+
+  function genId(prefix) { return `${prefix}-${Date.now()}-${Math.floor(Math.random()*1000)}`; }
+
+  let photoBase64 = null;
+  function previewPhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      photoBase64 = e.target.result.split(',')[1];
+      const img = document.getElementById('photo-preview');
+      img.src = e.target.result;
+      img.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveBeneficiary() {
+    const fname = document.getElementById('reg-fname').value.trim();
+    const lname = document.getElementById('reg-lname').value.trim();
+    const program = document.getElementById('reg-program').value;
+    if (!fname || !lname || !program) {
+      document.getElementById('reg-error').textContent = 'First name, last name, and program are required.';
+      document.getElementById('reg-error').style.display = 'block';
+      return;
+    }
+    getLocation((lat, lng) => {
+      const record = {
+        beneficiary_id: genId('HIS'), first_name: fname, last_name: lname,
+        date_of_birth: document.getElementById('reg-dob').value || null,
+        gender: document.getElementById('reg-gender').value,
+        phone: document.getElementById('reg-phone').value,
+        national_id: document.getElementById('reg-nationalid').value,
+        photo_base64: photoBase64, latitude: lat, longitude: lng,
+        state: document.getElementById('reg-state').value,
+        lga: document.getElementById('reg-lga').value,
+        ward: document.getElementById('reg-ward').value,
+        program_type: program,
+        household_size: parseInt(document.getElementById('reg-household').value) || null,
+        address: document.getElementById('reg-address').value,
+        device_id: DEVICE_ID, saved_at: new Date().toISOString()
+      };
+      const arr = getOfflineData('offline_beneficiaries');
+      arr.push(record);
+      saveOfflineData('offline_beneficiaries', arr);
+      document.getElementById('reg-success').textContent = `✅ Saved offline: ${record.beneficiary_id}${lat ? ' (GPS captured)' : ''} — pending supervisor approval`;
+      document.getElementById('reg-success').style.display = 'block';
+      document.getElementById('reg-error').style.display = 'none';
+      const qrDiv = document.getElementById('reg-qr');
+      qrDiv.innerHTML = '';
+      new QRCode(qrDiv, { text: record.beneficiary_id, width: 150, height: 150 });
+      qrDiv.style.display = 'block';
+      ['reg-fname','reg-lname','reg-dob','reg-phone','reg-nationalid','reg-state','reg-lga','reg-ward','reg-address','reg-household'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('reg-gender').value = '';
+      document.getElementById('reg-program').value = '';
+      document.getElementById('reg-photo').value = '';
+      document.getElementById('photo-preview').style.display = 'none';
+      photoBase64 = null;
+      updateStats();
+      setTimeout(() => document.getElementById('reg-success').style.display = 'none', 3000);
+    });
+  }
+
+  function saveDistribution() {
+    const benId = document.getElementById('dist-ben-id').value.trim();
+    const aidType = document.getElementById('dist-aid-type').value;
+    const cycle = document.getElementById('dist-cycle').value;
+    if (!benId || !aidType || !cycle) {
+      document.getElementById('dist-error').textContent = 'Beneficiary ID, aid type, and cycle are required.';
+      document.getElementById('dist-error').style.display = 'block';
+      return;
+    }
+    getLocation((lat, lng) => {
+      const record = {
+        distribution_id: genId('DIST'), beneficiary_id: benId, aid_type: aidType,
+        amount: parseFloat(document.getElementById('dist-amount').value) || null,
+        quantity: document.getElementById('dist-qty').value, cycle: cycle,
+        location: document.getElementById('dist-location').value,
+        latitude: lat, longitude: lng,
+        device_id: DEVICE_ID, saved_at: new Date().toISOString()
+      };
+      const arr = getOfflineData('offline_distributions');
+      arr.push(record);
+      saveOfflineData('offline_distributions', arr);
+      document.getElementById('dist-success').textContent = `✅ Distribution saved offline: ${record.distribution_id}${lat ? ' (GPS captured)' : ''}`;
+      document.getElementById('dist-success').style.display = 'block';
+      document.getElementById('dist-error').style.display = 'none';
+      ['dist-ben-id','dist-amount','dist-qty','dist-cycle','dist-location'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('dist-aid-type').value = '';
+      updateStats();
+      setTimeout(() => document.getElementById('dist-success').style.display = 'none', 3000);
+    });
+  }
+
+  let bulkBeneficiaries = [];
+  function addBulkBeneficiary() {
+    const input = document.getElementById('bulk-ben-input');
+    const val = input.value.trim();
+    if (!val || bulkBeneficiaries.includes(val)) { input.value = ''; return; }
+    bulkBeneficiaries.push(val);
+    input.value = '';
+    renderBulkList();
+  }
+  function removeBulkBeneficiary(id) {
+    bulkBeneficiaries = bulkBeneficiaries.filter(b => b !== id);
+    renderBulkList();
+  }
+  function renderBulkList() {
+    const container = document.getElementById('bulk-list');
+    if (!bulkBeneficiaries.length) {
+      container.innerHTML = '<p class="text-muted small">No beneficiaries added yet.</p>';
+      return;
+    }
+    container.innerHTML = `<p class="small text-muted mb-1">${bulkBeneficiaries.length} added:</p>` +
+      bulkBeneficiaries.map(id => `
+        <span class="badge bg-light text-dark border me-1 mb-1 p-2">
+          ${id} <a href="#" onclick="removeBulkBeneficiary('${id}'); return false;" class="text-danger ms-1">✕</a>
+        </span>
+      `).join('');
+  }
+  function saveBulkDistribution() {
+    const aidType = document.getElementById('bulk-aid-type').value;
+    const cycle = document.getElementById('bulk-cycle').value;
+    if (!aidType || !cycle) {
+      document.getElementById('bulk-error').textContent = 'Aid type and cycle are required.';
+      document.getElementById('bulk-error').style.display = 'block';
+      return;
+    }
+    if (!bulkBeneficiaries.length) {
+      document.getElementById('bulk-error').textContent = 'Add at least one beneficiary.';
+      document.getElementById('bulk-error').style.display = 'block';
+      return;
+    }
+    getLocation((lat, lng) => {
+      const amount = parseFloat(document.getElementById('bulk-amount').value) || null;
+      const qty = document.getElementById('bulk-qty').value;
+      const location = document.getElementById('bulk-location').value;
+      const arr = getOfflineData('offline_distributions');
+      bulkBeneficiaries.forEach(benId => {
+        arr.push({
+          distribution_id: genId('DIST'), beneficiary_id: benId, aid_type: aidType,
+          amount: amount, quantity: qty, cycle: cycle, location: location,
+          latitude: lat, longitude: lng, device_id: DEVICE_ID, saved_at: new Date().toISOString()
+        });
+      });
+      saveOfflineData('offline_distributions', arr);
+      document.getElementById('bulk-success').textContent = `✅ Saved ${bulkBeneficiaries.length} distributions offline.`;
+      document.getElementById('bulk-success').style.display = 'block';
+      document.getElementById('bulk-error').style.display = 'none';
+      bulkBeneficiaries = [];
+      renderBulkList();
+      document.getElementById('bulk-amount').value = '';
+      document.getElementById('bulk-qty').value = '';
+      document.getElementById('bulk-location').value = '';
+      updateStats();
+      setTimeout(() => document.getElementById('bulk-success').style.display = 'none', 3000);
+    });
+  }
+
+  let incidentPhotoBase64 = null;
+  function previewIncidentPhoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      incidentPhotoBase64 = e.target.result.split(',')[1];
+      const img = document.getElementById('incident-photo-preview');
+      img.src = e.target.result;
+      img.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveIncident() {
+    const category = document.getElementById('incident-category').value;
+    const priority = document.getElementById('incident-priority').value;
+    const description = document.getElementById('incident-description').value.trim();
+
+    if (!category || !description) {
+      document.getElementById('incident-error').textContent = 'Category and description are required.';
+      document.getElementById('incident-error').style.display = 'block';
+      return;
+    }
+
+    getLocation((lat, lng) => {
+      const record = {
+        incident_id: genId('INC'),
+        category: category,
+        priority: priority,
+        description: description,
+        photo_base64: incidentPhotoBase64,
+        latitude: lat,
+        longitude: lng,
+        location_name: document.getElementById('incident-location').value,
+        device_id: DEVICE_ID,
+        saved_at: new Date().toISOString()
+      };
+
+      const arr = getOfflineData('offline_incidents');
+      arr.push(record);
+      saveOfflineData('offline_incidents', arr);
+
+      document.getElementById('incident-success').textContent = `✅ Incident reported offline: ${record.incident_id}`;
+      document.getElementById('incident-success').style.display = 'block';
+      document.getElementById('incident-error').style.display = 'none';
+
+      document.getElementById('incident-category').value = '';
+      document.getElementById('incident-priority').value = 'medium';
+      document.getElementById('incident-description').value = '';
+      document.getElementById('incident-photo').value = '';
+      document.getElementById('incident-photo-preview').style.display = 'none';
+      document.getElementById('incident-location').value = '';
+      incidentPhotoBase64 = null;
+
+      updateStats();
+      setTimeout(() => document.getElementById('incident-success').style.display = 'none', 3000);
+    });
+  }
+
+  async function checkAnnouncements() {
+    if (!navigator.onLine || !TOKEN) return;
+    try {
+      const res = await fetch(`${API}/announcements/`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+      const data = await res.json();
+      if (res.ok && data.announcements.length) {
+        document.getElementById('announce-badge').textContent = data.announcements.length;
+        document.getElementById('announce-badge').style.display = 'inline';
+      }
+    } catch (e) {}
+  }
+
+  async function loadAnnouncements() {
+    const container = document.getElementById('announcements-list');
+    container.innerHTML = '<div class="text-center text-muted py-4">Loading...</div>';
+    if (!navigator.onLine) {
+      container.innerHTML = '<div class="alert alert-warning">You need internet to load announcements.</div>';
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/announcements/`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+      const data = await res.json();
+      if (!res.ok) { container.innerHTML = `<div class="alert alert-danger">${data.error || 'Could not load'}</div>`; return; }
+      if (!data.announcements.length) { container.innerHTML = '<div class="text-center text-muted py-4">No announcements.</div>'; return; }
+      const priorityColor = { urgent: 'danger', important: 'warning', normal: 'info' };
+      container.innerHTML = data.announcements.map(a => `
+        <div class="form-card mb-2 p-3">
+          <div class="d-flex justify-content-between align-items-start">
+            <strong>${a.title}</strong>
+            <span class="badge bg-${priorityColor[a.priority] || 'secondary'}">${a.priority}</span>
+          </div>
+          <p class="mb-2">${a.message}</p>
+          <small class="text-muted">${a.created_at ? new Date(a.created_at).toLocaleString() : ''}</small>
+        </div>
+      `).join('');
+    } catch (e) {
+      container.innerHTML = '<div class="alert alert-danger">Could not reach server.</div>';
+    }
+  }
+
+  async function loadMyTasks() {
+    const container = document.getElementById('tasks-list');
+    container.innerHTML = '<div class="text-center text-muted py-4">Loading...</div>';
+    if (!navigator.onLine) {
+      container.innerHTML = '<div class="alert alert-warning">You need internet to load tasks.</div>';
+      return;
+    }
+    try {
+      const res = await fetch(`${API}/tasks/`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+      const data = await res.json();
+      if (!res.ok) { container.innerHTML = `<div class="alert alert-danger">${data.error || 'Could not load tasks'}</div>`; return; }
+      if (!data.tasks.length) { container.innerHTML = '<div class="text-center text-muted py-4">No tasks assigned yet.</div>'; return; }
+      const priorityColor = { critical: 'danger', high: 'warning', medium: 'info', low: 'secondary' };
+      container.innerHTML = data.tasks.map(t => `
+        <div class="form-card mb-2 p-3">
+          <div class="d-flex justify-content-between align-items-start">
+            <strong>${t.title}</strong>
+            <span class="badge bg-${priorityColor[t.priority] || 'secondary'}">${t.priority}</span>
+          </div>
+          <p class="text-muted small mb-2">${t.description || ''}</p>
+          <small class="text-muted d-block mb-2">Due: ${t.due_date || 'No due date'}</small>
+          <span class="badge ${t.status==='completed'?'bg-success':t.status==='in_progress'?'bg-warning text-dark':'bg-secondary'} mb-2">${t.status}</span>
+          ${t.status !== 'completed' ? `
+            <div class="d-flex gap-2 mt-2">
+              ${t.status === 'pending' ? `<button class="btn btn-sm btn-outline-primary" onclick="updateTaskStatus(${t.id}, 'in_progress')">Start</button>` : ''}
+              <button class="btn btn-sm btn-success" onclick="updateTaskStatus(${t.id}, 'completed')">Mark Complete</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    } catch (e) {
+      container.innerHTML = '<div class="alert alert-danger">Could not reach server.</div>';
+    }
+  }
+
+  async function updateTaskStatus(id, status) {
+    try {
+      const res = await fetch(`${API}/tasks/${id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+        body: JSON.stringify({ status })
+      });
+      if (res.ok) { loadMyTasks(); }
+      else { alert('Could not update task'); }
+    } catch (e) {
+      alert('Network error');
+    }
+  }
+
+  function updateNutritionStatus() {
+    const muac = parseFloat(document.getElementById('hv-muac').value);
+    const display = document.getElementById('nutrition-display');
+    if (isNaN(muac)) {
+      display.className = 'alert alert-secondary py-2 mb-2 text-center fw-bold';
+      display.textContent = 'Enter MUAC to auto-classify';
+      return;
+    }
+    if (muac < 11.5) {
+      display.className = 'alert alert-danger py-2 mb-2 text-center fw-bold';
+      display.textContent = '🔴 SAM — Severe Acute Malnutrition';
+    } else if (muac < 12.5) {
+      display.className = 'alert alert-warning py-2 mb-2 text-center fw-bold';
+      display.textContent = '🟠 MAM — Moderate Acute Malnutrition';
+    } else {
+      display.className = 'alert alert-success py-2 mb-2 text-center fw-bold';
+      display.textContent = '🟢 Normal';
+    }
+  }
+
+  function toggleReferral() {
+    const checked = document.getElementById('hv-referral').checked;
+    document.getElementById('referral-field').style.display = checked ? 'block' : 'none';
+  }
+
+  function saveHealthVisit() {
+    const benId = document.getElementById('hv-ben-id').value.trim();
+    if (!benId) {
+      document.getElementById('health-error').textContent = 'Beneficiary ID is required.';
+      document.getElementById('health-error').style.display = 'block';
+      return;
+    }
+    const muac = parseFloat(document.getElementById('hv-muac').value) || null;
+    let nutritionStatus = document.getElementById('hv-nutrition').value;
+    if (!nutritionStatus && muac !== null) {
+      if (muac < 11.5) nutritionStatus = 'SAM';
+      else if (muac < 12.5) nutritionStatus = 'MAM';
+      else nutritionStatus = 'Normal';
+    }
+    const record = {
+      visit_id: genId('VIS'), beneficiary_id: benId,
+      weight_kg: parseFloat(document.getElementById('hv-weight').value) || null,
+      height_cm: parseFloat(document.getElementById('hv-height').value) || null,
+      muac_cm: muac, nutrition_status: nutritionStatus || 'Unknown',
+      symptoms: document.getElementById('hv-symptoms').value,
+      treatment_given: document.getElementById('hv-treatment').value,
+      referral: document.getElementById('hv-referral').checked,
+      referral_facility: document.getElementById('hv-facility').value,
+      next_visit_date: document.getElementById('hv-next').value || null,
+      notes: document.getElementById('hv-notes').value,
+      device_id: DEVICE_ID, saved_at: new Date().toISOString()
+    };
+    const arr = getOfflineData('offline_health_visits');
+    arr.push(record);
+    saveOfflineData('offline_health_visits', arr);
+    document.getElementById('health-success').textContent = `✅ Health visit saved: ${record.visit_id} — ${record.nutrition_status}`;
+    document.getElementById('health-success').style.display = 'block';
+    document.getElementById('health-error').style.display = 'none';
+    ['hv-ben-id','hv-weight','hv-height','hv-muac','hv-symptoms','hv-treatment','hv-facility','hv-next','hv-notes'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('hv-referral').checked = false;
+    document.getElementById('hv-nutrition').value = '';
+    document.getElementById('referral-field').style.display = 'none';
+    document.getElementById('nutrition-display').className = 'alert alert-secondary py-2 mb-2 text-center fw-bold';
+    document.getElementById('nutrition-display').textContent = 'Enter MUAC to auto-classify';
+    updateStats();
+    setTimeout(() => document.getElementById('health-success').style.display = 'none', 3000);
+  }
+
+  async function doSync() {
+    if (!navigator.onLine) { alert('No internet connection. Data is saved offline and will sync when online.'); return; }
+    if (!TOKEN) { alert('Please login first.'); showScreen('login'); return; }
+    document.getElementById('sync-label').textContent = 'Syncing...';
+    const payload = {
+      device_id: DEVICE_ID,
+      beneficiaries: getOfflineData('offline_beneficiaries'),
+      distributions: getOfflineData('offline_distributions'),
+      health_visits: getOfflineData('offline_health_visits'),
+      incidents: getOfflineData('offline_incidents')
+    };
+    const total = payload.beneficiaries.length + payload.distributions.length + payload.health_visits.length + payload.incidents.length;
+    if (total === 0) { alert('No pending records to sync.'); updateStats(); return; }
+    try {
+      const res = await fetch(`${API}/sync/push`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        saveOfflineData('offline_beneficiaries', []);
+        saveOfflineData('offline_distributions', []);
+        saveOfflineData('offline_health_visits', []);
+        saveOfflineData('offline_incidents', []);
+        alert(`✅ Sync complete!\n${data.records_synced} records uploaded successfully.${data.errors.length ? '\nErrors: ' + data.errors.join(', ') : ''}`);
+        updateStats();
+      } else {
+        alert('Sync failed: ' + (data.error || 'Unknown error'));
+        document.getElementById('sync-label').textContent = `Sync (${total} pending)`;
+      }
+    } catch (e) {
+      alert('Sync error: ' + e.message);
+      document.getElementById('sync-label').textContent = `Sync (${total} pending)`;
+    }
+  }
+
+  function showRecords(type) {
+    document.querySelectorAll('#records-tabs .nav-link').forEach(l => l.classList.remove('active'));
+    event.target.classList.add('active');
+    const keyMap = { beneficiaries: 'offline_beneficiaries', distributions: 'offline_distributions', health: 'offline_health_visits' };
+    const records = getOfflineData(keyMap[type]);
+    const container = document.getElementById('records-content');
+    if (!records.length) { container.innerHTML = '<div class="text-center text-muted py-4">No offline records</div>'; return; }
+    container.innerHTML = records.map((r, i) => `
+      <div class="form-card mb-2 p-3">
+        <div class="d-flex justify-content-between">
+          <strong>${r.beneficiary_id || r.distribution_id || r.visit_id}</strong>
+          <small class="text-muted">${new Date(r.saved_at).toLocaleString()}</small>
+        </div>
+        <small class="text-muted">${JSON.stringify(r).substring(0, 100)}...</small>
+      </div>
+    `).join('');
+  }
+
+  if (TOKEN) {
+    document.getElementById('worker-name').textContent = USER.full_name || 'Field Worker';
+    showScreen('home');
+    updateStats();
+    checkAnnouncements();
+  }
+</script>
+</body>
+</html>

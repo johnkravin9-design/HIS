@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<body style="font-family:sans-serif; text-align:center; padding-top:60px;">
+  <h3>Clearing old cache...</h3>
+  <p id="status">Please wait</p>
+  <script>
+    async function clearEverything() {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const r of regs) await r.unregister();
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        for (const k of keys) await caches.delete(k);
+      }
+      document.getElementById('status').innerHTML =
+        '✅ Done! <a href="/field/">Tap here to open the app</a>';
+    }
+    clearEverything();
+  </script>
+</body>
+</html>

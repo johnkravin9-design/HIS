@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HIS — Login</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0d6efd 0%, #0dcaf0 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-card {
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      width: 100%;
+      max-width: 420px;
+    }
+    .logo-area {
+      background: linear-gradient(135deg, #0d6efd, #0dcaf0);
+      border-radius: 16px 16px 0 0;
+      padding: 30px;
+      text-align: center;
+      color: white;
+    }
+    .logo-area h2 { font-weight: 800; font-size: 1.8rem; }
+    .logo-area p { opacity: 0.9; margin: 0; }
+    #error-msg { display: none; }
+  </style>
+</head>
+<body>
+  <div class="login-card bg-white">
+    <div class="logo-area">
+      <div style="font-size:3rem;">🌍</div>
+      <h2>HIS</h2>
+      <p>Humanitarian Intelligence System</p>
+    </div>
+    <div class="p-4">
+      <div id="error-msg" class="alert alert-danger"></div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold">Username</label>
+        <input type="text" id="username" class="form-control form-control-lg" placeholder="Enter username">
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold">Password</label>
+        <input type="password" id="password" class="form-control form-control-lg" placeholder="Enter password">
+      </div>
+      <button onclick="doLogin()" id="login-btn" class="btn btn-primary btn-lg w-100">
+        Login
+      </button>
+      <p class="text-center text-muted mt-3 small">
+        Default: admin / Admin@2024
+      </p>
+    </div>
+  </div>
+
+  <script>
+   const API = '/api';
+
+    async function doLogin() {
+      const btn = document.getElementById('login-btn');
+      const errMsg = document.getElementById('error-msg');
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      if (!username || !password) {
+        showError('Please enter username and password');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = 'Logging in...';
+      errMsg.style.display = 'none';
+
+      try {
+        const res = await fetch(`${API}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          if (data.user.role === 'field_worker') {
+            showError('Field workers should use the mobile field app, not this dashboard.');
+            btn.disabled = false;
+            btn.innerHTML = 'Login';
+            return;
+          }
+          localStorage.setItem('his_token', data.access_token);
+          localStorage.setItem('his_user', JSON.stringify(data.user));
+          window.location.href = 'index.html';
+        } else {
+          showError(data.error || 'Login failed');
+          btn.disabled = false;
+          btn.innerHTML = 'Login';
+        }
+      } catch (e) {
+        showError('Cannot connect to server. Make sure backend is running.');
+        btn.disabled = false;
+        btn.innerHTML = 'Login';
+      }
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error-msg');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    document.addEventListener('keypress', e => {
+      if (e.key === 'Enter') doLogin();
+    });
+
+    if (localStorage.getItem('his_token')) {
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>
